@@ -12,9 +12,10 @@ export async function POST(request: Request) {
     }
 
     if (isSupabaseEnabled()) {
+      const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
       const anon = createSupabaseAnonClient();
       await anon.auth.resetPasswordForEmail(email, {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login`,
+        redirectTo: `${origin}/login`,
       });
       return NextResponse.json({
         ok: true,

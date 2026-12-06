@@ -4,22 +4,28 @@ import { cookies } from "next/headers";
 export const SB_ACCESS_COOKIE = "ks_sb_access";
 export const SB_REFRESH_COOKIE = "ks_sb_refresh";
 
+function cleanEnv(val: string | undefined): string {
+  return (val || "").trim().replace(/^["']|["']$/g, "");
+}
+
 export function isSupabaseEnabled(): boolean {
-  if (process.env.KAAMSETU_USE_SQLITE === "true") return false;
+  if (cleanEnv(process.env.KAAMSETU_USE_SQLITE) === "true" && process.env.VERCEL !== "1") {
+    return false;
+  }
   return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+      cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
   );
 }
 
 function getSupabaseUrl(): string {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
   if (!url) throw new Error("NEXT_PUBLIC_SUPABASE_URL is not configured");
   return url;
 }
 
 function getSupabaseAnonKey(): string {
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   if (!key) throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY is not configured");
   return key;
 }
@@ -50,7 +56,7 @@ export function createSupabaseUserClient(accessToken: string): SupabaseClient {
 }
 
 export function createSupabaseServiceClient(): SupabaseClient | null {
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!serviceKey) return null;
   return createClient(getSupabaseUrl(), serviceKey, {
     auth: {

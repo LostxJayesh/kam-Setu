@@ -62,6 +62,22 @@ export async function POST(request: Request) {
           size: file.size,
         });
       }
+
+      if (process.env.VERCEL === "1") {
+        // On serverless Vercel, fallback to inline base64 data URL for images <= 1MB if bucket not ready
+        if (file.type.startsWith("image/") && file.size <= 1024 * 1024) {
+          const dataUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
+          return NextResponse.json({
+            url: dataUrl,
+            mimeType: file.type,
+            size: file.size,
+          });
+        }
+        return NextResponse.json(
+          { error: `Supabase Storage upload failed: ${error.message}` },
+          { status: 500 }
+        );
+      }
     }
 
     const uploadDir = path.join(process.cwd(), "public", "uploads");

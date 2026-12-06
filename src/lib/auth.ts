@@ -194,7 +194,11 @@ async function getSupabaseSessionUser(): Promise<User | null> {
 
 export async function getSessionUser(): Promise<User | null> {
   if (isSupabaseEnabled()) {
-    return getSupabaseSessionUser();
+    try {
+      return await getSupabaseSessionUser();
+    } catch {
+      return null;
+    }
   }
 
   const store = await cookies();

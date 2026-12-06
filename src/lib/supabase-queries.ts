@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computeProfileCompletion } from "@/lib/db";
+import { computeProfileCompletion } from "@/lib/profile-utils";
 import type { WorkerSearchFilters } from "@/lib/queries";
 import type {
   HiringEnquiry,

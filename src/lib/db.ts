@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { seedDatabaseIfEmpty } from "@/lib/seed";
+export { computeProfileCompletion } from "@/lib/profile-utils";
 
 let cachedDb: DatabaseSync | null = null;
 let cachedDbPath: string | null = null;
@@ -185,11 +186,19 @@ export function getDb(): DatabaseSync {
   if (cachedDb && cachedDbPath === targetPath) {
     return cachedDb;
   }
+  if (process.env.VERCEL === "1") {
+    throw new Error(
+      "Local SQLite is disabled on Vercel. Please configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+    );
+  }
   const dir = path.dirname(targetPath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
-  const db = new DatabaseSync(targetPath);
+  // Lazy-load node:sqlite only when SQLite mode is actively used locally
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const sqlite = require("node:sqlite") as typeof import("node:sqlite");
+  const db = new sqlite.DatabaseSync(targetPath);
   initSchema(db);
   seedDatabaseIfEmpty(db);
   cachedDb = db;
@@ -203,27 +212,4 @@ export function resetDbForTests(): void {
     cachedDb = null;
     cachedDbPath = null;
   }
-}
-
-export function computeProfileCompletion(params: {
-  full_name?: string;
-  profession?: string;
-  bio?: string;
-  experience_years?: number;
-  location?: string;
-  profile_image?: string;
-  skillsCount: number;
-  projectsCount: number;
-}): number {
-  let score = 0;
-  if (params.full_name && params.full_name.trim().length > 1) score += 15;
-  if (params.profession && params.profession.trim().length > 1) score += 15;
-  if (params.location && params.location.trim().length > 1) score += 15;
-  if (typeof params.experience_years === "number" && params.experience_years >= 0) score += 10;
-  if (params.bio && params.bio.trim().length >= 15) score += 15;
-  if (params.profile_image && params.profile_image.trim().length > 0) score += 10;
-  if (params.skillsCount >= 2) score += 10;
-  else if (params.skillsCount === 1) score += 5;
-  if (params.projectsCount >= 1) score += 10;
-  return Math.min(100, score);
 }
